@@ -46,8 +46,12 @@ export default function App() {
     }
     if (finalStatus !== 'granted') return;
 
-    const tokenData = await Notifications.getExpoPushTokenAsync();
-    savePushToken(tokenData.data);
+    try {
+      const tokenData = await Notifications.getExpoPushTokenAsync();
+      savePushToken(tokenData.data);
+    } catch (e) {
+      console.warn('Push token error (ignored on simulator):', e);
+    }
   }
 
   async function savePushToken(token) {

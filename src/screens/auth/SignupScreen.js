@@ -6,30 +6,32 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { colors, spacing, fontSizes, borderRadius, shadows } from '../../constants/theme';
 
-const DIET_OPTIONS = ['veg', 'non-veg', 'vegan'];
-const GENDER_OPTIONS = ['male', 'female', 'other'];
+
 
 export default function SignupScreen({ navigation }) {
   const { signUp } = useAuth();
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirmPassword: '',
-    age: '', gender: '', weight_kg: '', height_cm: '', diet_preference: '',
   });
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   function set(key, val) { setForm(f => ({ ...f, [key]: val })); }
 
   async function handleSignup() {
+    setErrorMsg('');
+    setSuccessMsg('');
     if (!form.name.trim() || !form.email.trim() || !form.password) {
-      Alert.alert('Missing fields', 'Name, email, and password are required.');
+      setErrorMsg('Name, email, and password are required.');
       return;
     }
     if (form.password !== form.confirmPassword) {
-      Alert.alert('Password mismatch', 'Passwords do not match.');
+      setErrorMsg('Passwords do not match.');
       return;
     }
     if (form.password.length < 6) {
-      Alert.alert('Weak password', 'Password must be at least 6 characters.');
+      setErrorMsg('Password must be at least 6 characters.');
       return;
     }
     setLoading(true);
@@ -39,14 +41,18 @@ export default function SignupScreen({ navigation }) {
         password: form.password,
         name: form.name.trim(),
         role: 'user',
-        age: form.age ? parseInt(form.age) : null,
-        gender: form.gender || null,
-        weight_kg: form.weight_kg ? parseFloat(form.weight_kg) : null,
-        height_cm: form.height_cm ? parseFloat(form.height_cm) : null,
-        diet_preference: form.diet_preference || null,
+        age: null,
+        gender: null,
+        weight_kg: null,
+        height_cm: null,
+        diet_preference: null,
+      });
+      setSuccessMsg('Account securely created! You can now sign in.');
+      setForm({
+        name: '', email: '', password: '', confirmPassword: '',
       });
     } catch (err) {
-      Alert.alert('Signup failed', err.message);
+      setErrorMsg(err.message);
     } finally {
       setLoading(false);
     }
@@ -61,41 +67,14 @@ export default function SignupScreen({ navigation }) {
         </View>
 
         <View style={styles.card}>
+          {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+          {successMsg ? <Text style={styles.successText}>{successMsg}</Text> : null}
+
           <InputField label="Full Name *" value={form.name} onChangeText={v => set('name', v)} placeholder="Priya Sharma" />
           <InputField label="Email *" value={form.email} onChangeText={v => set('email', v)} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
           <InputField label="Password *" value={form.password} onChangeText={v => set('password', v)} placeholder="Min. 6 characters" secureTextEntry />
           <InputField label="Confirm Password *" value={form.confirmPassword} onChangeText={v => set('confirmPassword', v)} placeholder="Re-enter password" secureTextEntry />
 
-          <Text style={styles.sectionTitle}>Optional Profile Info</Text>
-
-          <InputField label="Age" value={form.age} onChangeText={v => set('age', v)} placeholder="25" keyboardType="numeric" />
-
-          <Text style={styles.label}>Gender</Text>
-          <View style={styles.chipRow}>
-            {GENDER_OPTIONS.map(g => (
-              <TouchableOpacity key={g} style={[styles.chip, form.gender === g && styles.chipActive]} onPress={() => set('gender', form.gender === g ? '' : g)}>
-                <Text style={[styles.chipText, form.gender === g && styles.chipTextActive]}>{g.charAt(0).toUpperCase() + g.slice(1)}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.halfField}>
-              <InputField label="Weight (kg)" value={form.weight_kg} onChangeText={v => set('weight_kg', v)} placeholder="65" keyboardType="numeric" />
-            </View>
-            <View style={styles.halfField}>
-              <InputField label="Height (cm)" value={form.height_cm} onChangeText={v => set('height_cm', v)} placeholder="165" keyboardType="numeric" />
-            </View>
-          </View>
-
-          <Text style={styles.label}>Diet Preference</Text>
-          <View style={styles.chipRow}>
-            {DIET_OPTIONS.map(d => (
-              <TouchableOpacity key={d} style={[styles.chip, form.diet_preference === d && styles.chipActive]} onPress={() => set('diet_preference', form.diet_preference === d ? '' : d)}>
-                <Text style={[styles.chipText, form.diet_preference === d && styles.chipTextActive]}>{d}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
 
           <TouchableOpacity style={[styles.btn, loading && styles.btnDisabled]} onPress={handleSignup} disabled={loading}>
             <Text style={styles.btnText}>{loading ? 'Creating account…' : 'Create Account'}</Text>
@@ -131,6 +110,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, ...shadows.md },
   sectionTitle: { fontSize: fontSizes.md, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.md, marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
   label: { fontSize: fontSizes.sm, fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs },
+  errorText: { color: colors.error, fontSize: fontSizes.sm, marginBottom: spacing.md, textAlign: 'center', backgroundColor: colors.error + '20', padding: 8, borderRadius: 4 },
+  successText: { color: colors.success, fontSize: fontSizes.md, fontWeight: '700', marginBottom: spacing.md, textAlign: 'center', backgroundColor: colors.successLight, padding: 12, borderRadius: 4 },
   input: {
     borderWidth: 1.5, borderColor: colors.border, borderRadius: borderRadius.sm,
     paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: fontSizes.md,

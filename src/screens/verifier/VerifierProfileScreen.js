@@ -6,12 +6,7 @@ import { colors, spacing, fontSizes, borderRadius, shadows } from '../../constan
 export default function VerifierProfileScreen() {
   const { profile, signOut } = useAuth();
 
-  function confirmSignOut() {
-    Alert.alert('Sign out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: signOut },
-    ]);
-  }
+
 
   return (
     <View style={styles.container}>
@@ -31,7 +26,7 @@ export default function VerifierProfileScreen() {
         <InfoRow label="Account Created" value={profile?.created_at ? new Date(profile.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'} />
       </View>
 
-      <TouchableOpacity style={styles.signOutBtn} onPress={confirmSignOut}>
+      <TouchableOpacity style={styles.signOutBtn} onPress={signOut}>
         <Text style={styles.signOutText}>Sign Out</Text>
       </TouchableOpacity>
     </View>

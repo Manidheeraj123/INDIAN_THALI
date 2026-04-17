@@ -52,7 +52,14 @@ export function AuthProvider({ children }) {
       height_cm,
       diet_preference,
     });
-    if (profileError) throw profileError;
+    if (profileError) {
+      console.error("Profile Insert Error:", profileError);
+      throw new Error(profileError.message || 'Failed to create user profile');
+    }
+    
+    // Automatically sign out so they have to manually login from the login screen
+    await supabase.auth.signOut();
+    
     return data;
   }
 
@@ -63,7 +70,14 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.warn('Sign out error:', e);
+    } finally {
+      setUser(null);
+      setProfile(null);
+    }
   }
 
   async function resetPassword(email) {

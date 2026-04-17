@@ -44,12 +44,7 @@ export default function ProfileScreen() {
     }
   }
 
-  function confirmSignOut() {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: signOut },
-    ]);
-  }
+
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
@@ -122,7 +117,7 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      <TouchableOpacity style={styles.signOutBtn} onPress={confirmSignOut}>
+      <TouchableOpacity style={styles.signOutBtn} onPress={signOut}>
         <Text style={styles.signOutText}>Sign Out</Text>
       </TouchableOpacity>
     </ScrollView>

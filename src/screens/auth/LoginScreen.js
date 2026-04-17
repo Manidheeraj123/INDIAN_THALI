@@ -11,17 +11,19 @@ export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   async function handleLogin() {
+    setErrorMsg('');
     if (!email.trim() || !password) {
-      Alert.alert('Missing fields', 'Please enter your email and password.');
+      setErrorMsg('Please enter your email and password.');
       return;
     }
     setLoading(true);
     try {
       await signIn({ email: email.trim().toLowerCase(), password });
     } catch (err) {
-      Alert.alert('Login failed', err.message);
+      setErrorMsg('Invalid credentials. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -38,6 +40,7 @@ export default function LoginScreen({ navigation }) {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Welcome back</Text>
+          {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
           <Text style={styles.label}>Email</Text>
           <TextInput
@@ -99,6 +102,7 @@ const styles = StyleSheet.create({
     ...shadows.md,
   },
   cardTitle: { fontSize: fontSizes.xl, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.lg },
+  errorText: { color: colors.error, fontSize: fontSizes.sm, marginBottom: spacing.md, textAlign: 'center', backgroundColor: colors.error + '20', padding: 8, borderRadius: 4 },
   label: { fontSize: fontSizes.sm, fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs },
   input: {
     borderWidth: 1.5,
