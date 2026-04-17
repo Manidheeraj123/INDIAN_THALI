@@ -19,6 +19,8 @@ export default function UploadMealScreen({ route, navigation }) {
   const [note, setNote] = useState('');
   const [image, setImage] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   async function pickImage(fromCamera) {
     const fn = fromCamera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
@@ -29,17 +31,22 @@ export default function UploadMealScreen({ route, navigation }) {
       aspect: [4, 3],
     });
     if (!result.canceled) {
-      const compressed = await ImageManipulator.manipulateAsync(
-        result.assets[0].uri,
-        [{ resize: { width: 1200 } }],
-        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-      );
-      setImage(compressed.uri);
+      if (Platform.OS === 'web') {
+        setImage(result.assets[0].uri);
+      } else {
+        const compressed = await ImageManipulator.manipulateAsync(
+          result.assets[0].uri,
+          [{ resize: { width: 1200 } }],
+          { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+        );
+        setImage(compressed.uri);
+      }
     }
   }
 
   async function handleUpload() {
-    if (!image) { Alert.alert('No photo', 'Please take or select a photo of your meal.'); return; }
+    setErrorMsg('');
+    if (!image) { setErrorMsg('Please take or select a photo of your meal.'); return; }
 
     const today = new Date().toISOString().split('T')[0];
     const { data: existing } = await supabase
@@ -51,7 +58,7 @@ export default function UploadMealScreen({ route, navigation }) {
       .maybeSingle();
 
     if (existing) {
-      Alert.alert('Already uploaded', `You have already uploaded a ${mealType} photo for today.`);
+      setErrorMsg(`You have already uploaded a ${mealType} photo for today.`);
       return;
     }
 
@@ -59,12 +66,13 @@ export default function UploadMealScreen({ route, navigation }) {
     try {
       const ext = 'jpg';
       const fileName = `${profile.id}/${today}_${mealType}.${ext}`;
-      const formData = new FormData();
-      formData.append('file', { uri: image, name: fileName, type: 'image/jpeg' });
+      // Convert image URI to a pure ArrayBuffer. (Some web bundlers break Blob objects inside cross-fetch)
+      const response = await fetch(image);
+      const arrayBuffer = await response.arrayBuffer();
 
       const { error: uploadError } = await supabase.storage
         .from('meal-photos')
-        .upload(fileName, formData, { upsert: true });
+        .upload(fileName, arrayBuffer, { upsert: true, contentType: 'image/jpeg' });
       if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage.from('meal-photos').getPublicUrl(fileName);
@@ -80,11 +88,14 @@ export default function UploadMealScreen({ route, navigation }) {
       });
       if (insertError) throw insertError;
 
-      Alert.alert('Uploaded!', 'Your meal photo has been submitted for review.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      setSuccessMsg('Your meal photo has been submitted for review!');
+      setImage(null);
+      setNote('');
+      setTimeout(() => {
+        navigation.goBack();
+      }, 2000);
     } catch (err) {
-      Alert.alert('Upload failed', err.message);
+      setErrorMsg(err.message);
     } finally {
       setUploading(false);
     }
@@ -93,6 +104,8 @@ export default function UploadMealScreen({ route, navigation }) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Upload Meal Photo</Text>
+      {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+      {successMsg ? <Text style={styles.successText}>{successMsg}</Text> : null}
 
       <Text style={styles.label}>Meal Type</Text>
       <View style={styles.chipRow}>
@@ -152,6 +165,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },
   title: { fontSize: fontSizes.xl, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.lg },
+  errorText: { color: colors.error, fontSize: fontSizes.sm, marginBottom: spacing.md, textAlign: 'center', backgroundColor: colors.error + '20', padding: 8, borderRadius: 4 },
+  successText: { color: colors.success, fontSize: fontSizes.md, fontWeight: '700', marginBottom: spacing.md, textAlign: 'center', backgroundColor: colors.successLight, padding: 12, borderRadius: 4 },
   label: { fontSize: fontSizes.sm, fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs },
   chipRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
   chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10, borderRadius: borderRadius.sm, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },

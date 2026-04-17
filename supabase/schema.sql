@@ -28,15 +28,21 @@ create policy "Users can update own profile"
 create policy "Users can insert own profile"
   on public.users for insert with check (auth.uid() = id);
 
+-- Function to check if current user is a verifier (SECURITY DEFINER bypasses RLS to prevent infinite recursion)
+create or replace function public.is_verifier()
+returns boolean as $$
+declare
+  user_role text;
+begin
+  select role into user_role from public.users where id = auth.uid();
+  return user_role = 'verifier';
+end;
+$$ language plpgsql security definer set search_path = public;
+
 -- Verifiers can read all user profiles (needed to show user name in queue)
 create policy "Verifiers can read all profiles"
   on public.users for select
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'verifier'
-    )
-  );
+  using ( public.is_verifier() );
 
 -- ── Food Items ───────────────────────────────────────────────
 create table public.food_items (
@@ -79,21 +85,11 @@ create policy "Users can insert own meals"
 
 create policy "Verifiers can read all meals"
   on public.meals for select
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'verifier'
-    )
-  );
+  using ( public.is_verifier() );
 
 create policy "Verifiers can update meals"
   on public.meals for update
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'verifier'
-    )
-  );
+  using ( public.is_verifier() );
 
 -- ── Meal Items ───────────────────────────────────────────────
 create table public.meal_items (
@@ -120,21 +116,11 @@ create policy "Users can read meal items of own meals"
 
 create policy "Verifiers can read all meal items"
   on public.meal_items for select
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'verifier'
-    )
-  );
+  using ( public.is_verifier() );
 
 create policy "Verifiers can insert meal items"
   on public.meal_items for insert
-  with check (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'verifier'
-    )
-  );
+  with check ( public.is_verifier() );
 
 -- ── Push Tokens ──────────────────────────────────────────────
 create table public.push_tokens (
